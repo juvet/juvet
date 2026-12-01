@@ -10,6 +10,7 @@ defmodule Juvet.Template.Compiler.Slack do
 
   alias Juvet.Template.Compiler.Slack.Blocks.{
     Actions,
+    Card,
     Context,
     ContextActions,
     Divider,
@@ -145,6 +146,7 @@ defmodule Juvet.Template.Compiler.Slack do
   def compile_element(%{element: :workflow} = el), do: Workflow.compile(el)
   def compile_element(%{element: :option} = el), do: Option.compile(el)
   def compile_element(%{element: :option_group} = el), do: OptionGroup.compile(el)
+  def compile_element(%{element: :card} = el), do: Card.compile(el)
   def compile_element(%{element: :context} = el), do: Context.compile(el)
   def compile_element(%{element: :context_actions} = el), do: ContextActions.compile(el)
   def compile_element(%{element: :divider} = el), do: Divider.compile(el)

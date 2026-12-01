@@ -3643,6 +3643,93 @@ defmodule Juvet.Template.Compiler.SlackTest do
     end
   end
 
+  describe "compile/1 with card" do
+    test "card with an icon, a title and body, and buttons" do
+      ast =
+        view_ast([
+          %{
+            platform: :slack,
+            element: :card,
+            attributes: %{
+              block_id: "private_access",
+              title: "Private lists",
+              body: "Some of your items are in private groups.",
+              subtext: "Only you"
+            },
+            children: %{
+              icon: %{
+                platform: :slack,
+                element: :image,
+                attributes: %{url: "https://example.com/lock.png", alt_text: "Lock"}
+              },
+              actions: [
+                %{
+                  platform: :slack,
+                  element: :button,
+                  attributes: %{
+                    text: "Grant access",
+                    url: "https://example.com",
+                    style: "primary"
+                  }
+                }
+              ]
+            }
+          }
+        ])
+
+      [card] = Slack.compile(ast).blocks
+
+      assert card == %{
+               type: "card",
+               block_id: "private_access",
+               title: %{type: "mrkdwn", text: "Private lists"},
+               body: %{type: "mrkdwn", text: "Some of your items are in private groups."},
+               subtext: %{type: "mrkdwn", text: "Only you"},
+               icon: %{
+                 type: "image",
+                 image_url: "https://example.com/lock.png",
+                 alt_text: "Lock"
+               },
+               actions: [
+                 %{
+                   type: "button",
+                   text: %{type: "plain_text", text: "Grant access"},
+                   url: "https://example.com",
+                   style: "primary"
+                 }
+               ]
+             }
+    end
+
+    test "card with plain text and a single button" do
+      ast =
+        view_ast([
+          %{
+            platform: :slack,
+            element: :card,
+            attributes: %{title: %{text: "Hello", type: :plain_text, emoji: true}},
+            children: %{
+              actions: %{
+                platform: :slack,
+                element: :button,
+                attributes: %{text: "Go", action_id: "go"}
+              }
+            }
+          }
+        ])
+
+      [card] = Slack.compile(ast).blocks
+
+      assert card == %{
+               type: "card",
+               title: %{type: "plain_text", text: "Hello", emoji: true},
+               actions: [
+                 %{type: "button", text: %{type: "plain_text", text: "Go"}, action_id: "go"}
+               ]
+             }
+    end
+  end
+
   describe "compile/1 with table" do
     test "table block with rows of raw_text cells" do
       ast =
