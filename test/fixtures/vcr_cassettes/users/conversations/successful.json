@@ -1,0 +1,26 @@
+[
+  {
+    "request": {
+      "body": "types=private_channel%2Cmpim&user=U04ASG29K",
+      "headers": {
+        "Accept": "application/json; charset=utf-8",
+        "Authorization": "***",
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      "method": "post",
+      "options": [],
+      "request_body": "",
+      "url": "http://localhost:51345/api/users.conversations"
+    },
+    "response": {
+      "binary": false,
+      "body": "{\"ok\":true,\"channels\":[{\"id\":\"G0PRIVATE1\",\"name\":\"leadership\",\"is_private\":true,\"is_mpim\":false}],\"response_metadata\":{\"next_cursor\":\"\"}}",
+      "headers": {
+        "content-type": "application/json; charset=utf-8",
+        "x-accepted-oauth-scopes": "channels:read,groups:read,mpim:read,im:read"
+      },
+      "status_code": 200,
+      "type": "ok"
+    }
+  }
+]
