@@ -12,6 +12,7 @@ defmodule Juvet.Template.Compiler.Slack.Blocks.Card do
     Enum.reduce(@text_fields, %{type: "card"}, &maybe_put(&2, &1, text(attrs[&1])))
     |> maybe_put(:block_id, attrs[:block_id])
     |> maybe_put(:icon, child(el, :icon))
+    |> maybe_put(:slack_icon, slack_icon(attrs[:slack_icon]))
     |> maybe_put(:hero_image, child(el, :hero_image))
     |> maybe_put(:actions, actions(el))
   end
@@ -30,6 +31,9 @@ defmodule Juvet.Template.Compiler.Slack.Blocks.Card do
   end
 
   defp child(_el, _key), do: nil
+
+  defp slack_icon(nil), do: nil
+  defp slack_icon(name), do: %{type: "icon", name: to_string(name)}
 
   defp text(nil), do: nil
   defp text(%{text: text} = attrs), do: Text.compile(text, attrs)
