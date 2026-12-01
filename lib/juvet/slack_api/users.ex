@@ -6,6 +6,23 @@ defmodule Juvet.SlackAPI.Users do
   use Juvet.SlackAPI.Endpoint
 
   @doc """
+  Lists the conversations a user is in. With a user token it includes the
+  private channels and DMs that user can see.
+
+  Returns a map of the Slack response.
+
+  ## Example
+
+  %{
+    ok: true,
+    channels: [%{id: "G0PRIVATE1", name: "leadership", is_private: true}],
+    response_metadata: %{next_cursor: ""}
+  } = Juvet.SlackAPI.Users.conversations(%{token: token, types: "private_channel,mpim"})
+  """
+  @spec conversations(map()) :: {:ok, map()} | {:error, map()}
+  def conversations(options \\ %{}), do: request_and_render("users.conversations", options)
+
+  @doc """
   Requests information on a specific user.
 
   Returns a map of the Slack response.
