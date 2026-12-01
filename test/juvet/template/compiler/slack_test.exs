@@ -3701,6 +3701,25 @@ defmodule Juvet.Template.Compiler.SlackTest do
              }
     end
 
+    test "card with a Slack icon" do
+      ast =
+        view_ast([
+          %{
+            platform: :slack,
+            element: :card,
+            attributes: %{title: "Private lists", slack_icon: "key"}
+          }
+        ])
+
+      [card] = Slack.compile(ast).blocks
+
+      assert card == %{
+               type: "card",
+               title: %{type: "mrkdwn", text: "Private lists"},
+               slack_icon: %{type: "icon", name: "key"}
+             }
+    end
+
     test "card with plain text and a single button" do
       ast =
         view_ast([
