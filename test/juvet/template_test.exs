@@ -2472,4 +2472,62 @@ defmodule Juvet.TemplateTest do
       refute Map.has_key?(result, :blocks)
     end
   end
+
+  describe "a single initially-selected option" do
+    defmodule SingleInitialOptionTemplates do
+      use Juvet.Template
+
+      template(:checkboxes, """
+      :slack.view
+        type: :modal
+        blocks:
+          .input
+            block_id: "opts"
+            label: "Options"
+            element:
+              .checkboxes
+                action_id: "opts"
+                options:
+                  .option{text: "A", value: "a"}
+                  .option{text: "B", value: "b"}
+                initial_options:
+                  .option{text: "A", value: "a"}
+      """)
+
+      template(:multi_select, """
+      :slack.view
+        type: :modal
+        blocks:
+          .input
+            block_id: "opts"
+            label: "Options"
+            element:
+              .select
+                source: :static
+                multiple: true
+                action_id: "opts"
+                options:
+                  .option{text: "A", value: "a"}
+                  .option{text: "B", value: "b"}
+                initial_options:
+                  .option{text: "B", value: "b"}
+      """)
+    end
+
+    test "keeps a lone initial option on checkboxes" do
+      [input] = SingleInitialOptionTemplates.checkboxes([]).blocks
+
+      assert input.element.initial_options == [
+               %{text: %{type: "plain_text", text: "A"}, value: "a"}
+             ]
+    end
+
+    test "keeps a lone initial option on a multi-select" do
+      [input] = SingleInitialOptionTemplates.multi_select([]).blocks
+
+      assert input.element.initial_options == [
+               %{text: %{type: "plain_text", text: "B"}, value: "b"}
+             ]
+    end
+  end
 end

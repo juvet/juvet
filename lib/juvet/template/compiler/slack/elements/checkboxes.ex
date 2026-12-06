@@ -23,8 +23,10 @@ defmodule Juvet.Template.Compiler.Slack.Elements.Checkboxes do
 
   defp put_options(map, _), do: map
 
-  defp put_initial_options(map, %{children: %{initial_options: opts}}) when is_list(opts),
-    do: Map.put(map, :initial_options, Enum.map(opts, &Slack.compile_element/1))
+  # A lone option parses as a map rather than a one-item list.
+  defp put_initial_options(map, %{children: %{initial_options: opts}})
+       when is_list(opts) or is_map(opts),
+       do: Map.put(map, :initial_options, Enum.map(List.wrap(opts), &Slack.compile_element/1))
 
   defp put_initial_options(map, _), do: map
 
