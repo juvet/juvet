@@ -313,6 +313,28 @@ Some attributes are renamed for Slack compatibility:
 - Single child (e.g., `accessory`) → compiled and added as attribute
 - List children (e.g., `elements`) → each child compiled, added as array
 
+#### Selected Options
+
+On checkboxes, radio buttons and static selects, mark the option itself
+instead of repeating it under `initial_option` / `initial_options`:
+
+```
+.checkboxes
+  action_id: "notify"
+  options:
+    .option{text: "Email", value: "email", selected: true}
+    .option{text: "Slack", value: "slack", selected: "<%= slack_on? %>"}
+```
+
+- `selected: true` always selects; `selected: "<%= expr %>"` selects when
+  `expr` is truthy at render time. `selected` never reaches Slack.
+- Checkboxes and multi-selects get every selected option as `initial_options`,
+  omitted when none match.
+- Radio buttons and single selects get the first selected option as
+  `initial_option`. Two `selected: true` options raise.
+- Raises when combined with an explicit `initial_option(s)`, or when used on an
+  option inside a `for` or `if` block; write `initial_options` there instead.
+
 ## Grammar (informal)
 
 ```

@@ -2,7 +2,7 @@ defmodule Juvet.Template.Compiler.Slack.Elements.Checkboxes do
   @moduledoc false
 
   alias Juvet.Template.Compiler.Slack
-  alias Juvet.Template.Compiler.Slack.Objects.ConfirmationDialog
+  alias Juvet.Template.Compiler.Slack.Objects.{ConfirmationDialog, SelectedOptions}
   import Juvet.Template.Compiler.Encoder.Helpers, only: [maybe_put: 3]
 
   def compile(%{element: :checkboxes, attributes: attrs} = el) do
@@ -23,12 +23,19 @@ defmodule Juvet.Template.Compiler.Slack.Elements.Checkboxes do
 
   defp put_options(map, _), do: map
 
+  defp put_initial_options(map, el) do
+    case SelectedOptions.many(el) do
+      nil -> put_written_initial_options(map, el)
+      selected -> Map.put(map, :initial_options, selected)
+    end
+  end
+
   # A lone option parses as a map rather than a one-item list.
-  defp put_initial_options(map, %{children: %{initial_options: opts}})
+  defp put_written_initial_options(map, %{children: %{initial_options: opts}})
        when is_list(opts) or is_map(opts),
        do: Map.put(map, :initial_options, Enum.map(List.wrap(opts), &Slack.compile_element/1))
 
-  defp put_initial_options(map, _), do: map
+  defp put_written_initial_options(map, _), do: map
 
   defp compile_confirm(%{children: %{confirm: confirm}}),
     do: ConfirmationDialog.compile(confirm)
