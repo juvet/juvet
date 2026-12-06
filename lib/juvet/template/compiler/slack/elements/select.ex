@@ -130,8 +130,10 @@ defmodule Juvet.Template.Compiler.Slack.Elements.Select do
 
   defp compile_initial_option(_), do: nil
 
-  defp compile_initial_options(%{children: %{initial_options: opts}}) when is_list(opts),
-    do: Enum.map(opts, &Slack.compile_element/1)
+  # A lone option parses as a map rather than a one-item list.
+  defp compile_initial_options(%{children: %{initial_options: opts}})
+       when is_list(opts) or is_map(opts),
+       do: Enum.map(List.wrap(opts), &Slack.compile_element/1)
 
   defp compile_initial_options(_), do: nil
 
