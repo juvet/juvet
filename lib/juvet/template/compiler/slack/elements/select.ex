@@ -6,6 +6,7 @@ defmodule Juvet.Template.Compiler.Slack.Elements.Select do
   alias Juvet.Template.Compiler.Slack.Objects.{
     ConfirmationDialog,
     ConversationFilter,
+    SelectedOptions,
     Text
   }
 
@@ -111,11 +112,11 @@ defmodule Juvet.Template.Compiler.Slack.Elements.Select do
   defp put_options_or_groups(map, _), do: map
 
   defp put_initial_option_or_options(map, el, true = _multiple) do
-    maybe_put(map, :initial_options, compile_initial_options(el))
+    maybe_put(map, :initial_options, SelectedOptions.many(el) || compile_initial_options(el))
   end
 
   defp put_initial_option_or_options(map, el, _multiple) do
-    maybe_put(map, :initial_option, compile_initial_option(el))
+    maybe_put(map, :initial_option, SelectedOptions.one(el) || compile_initial_option(el))
   end
 
   # Conditionally-included child: `child_value/1` wraps an `<%= if %>`-guarded

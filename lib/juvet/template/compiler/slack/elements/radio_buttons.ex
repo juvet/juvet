@@ -2,7 +2,7 @@ defmodule Juvet.Template.Compiler.Slack.Elements.RadioButtons do
   @moduledoc false
 
   alias Juvet.Template.Compiler.Slack
-  alias Juvet.Template.Compiler.Slack.Objects.ConfirmationDialog
+  alias Juvet.Template.Compiler.Slack.Objects.{ConfirmationDialog, SelectedOptions}
   import Juvet.Template.Compiler.Encoder.Helpers, only: [maybe_put: 3]
 
   def compile(%{element: :radio_buttons, attributes: attrs} = el) do
@@ -23,15 +23,22 @@ defmodule Juvet.Template.Compiler.Slack.Elements.RadioButtons do
 
   defp put_options(map, _), do: map
 
-  defp put_initial_option(map, %{
+  defp put_initial_option(map, el) do
+    case SelectedOptions.one(el) do
+      nil -> put_written_initial_option(map, el)
+      selected -> Map.put(map, :initial_option, selected)
+    end
+  end
+
+  defp put_written_initial_option(map, %{
          children: %{initial_option: [%{node_type: :if_block} = if_block]}
        }),
        do: Map.put(map, :initial_option, Slack.compile_single_if(if_block))
 
-  defp put_initial_option(map, %{children: %{initial_option: opt}}) when is_map(opt),
+  defp put_written_initial_option(map, %{children: %{initial_option: opt}}) when is_map(opt),
     do: Map.put(map, :initial_option, Slack.compile_element(opt))
 
-  defp put_initial_option(map, _), do: map
+  defp put_written_initial_option(map, _), do: map
 
   defp compile_confirm(%{children: %{confirm: confirm}}),
     do: ConfirmationDialog.compile(confirm)

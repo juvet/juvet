@@ -2,6 +2,7 @@ defmodule Juvet.TemplateTest do
   use ExUnit.Case, async: true
 
   alias Juvet.Template
+  alias Juvet.Template.{Compiler, Parser, Tokenizer}
 
   import Juvet.Test.JsonHelpers, only: [json_equal?: 2]
 
@@ -2528,6 +2529,204 @@ defmodule Juvet.TemplateTest do
       assert input.element.initial_options == [
                %{text: %{type: "plain_text", text: "B"}, value: "b"}
              ]
+    end
+  end
+
+  describe "options marked selected" do
+    defmodule SelectedOptionTemplates do
+      use Juvet.Template
+
+      template(:checkboxes, """
+      :slack.view
+        type: :modal
+        blocks:
+          .input
+            block_id: "opts"
+            label: "Options"
+            element:
+              .checkboxes
+                action_id: "opts"
+                options:
+                  .option{text: "A", value: "a", selected: true}
+                  .option{text: "B", value: "b", selected: "<%= b_selected %>"}
+                  .option{text: "C", value: "c"}
+      """)
+
+      template(:radio_buttons, """
+      :slack.view
+        type: :modal
+        blocks:
+          .input
+            block_id: "opts"
+            label: "Options"
+            element:
+              .radio_buttons
+                action_id: "opts"
+                options:
+                  .option{text: "A", value: "a", selected: "<%= a_selected %>"}
+                  .option{text: "B", value: "b", selected: true}
+      """)
+
+      template(:select, """
+      :slack.view
+        type: :modal
+        blocks:
+          .input
+            block_id: "opts"
+            label: "Options"
+            element:
+              .select
+                source: :static
+                action_id: "opts"
+                options:
+                  .option{text: "A", value: "a"}
+                  .option{text: "B", value: "b", selected: true}
+      """)
+
+      template(:multi_select, """
+      :slack.view
+        type: :modal
+        blocks:
+          .input
+            block_id: "opts"
+            label: "Options"
+            element:
+              .select
+                source: :static
+                multiple: true
+                action_id: "opts"
+                options:
+                  .option{text: "A", value: "a", selected: "<%= a_selected %>"}
+                  .option{text: "B", value: "b"}
+      """)
+
+      template(:written_conditional_initial_option, """
+      :slack.view
+        type: :modal
+        blocks:
+          .input
+            block_id: "opts"
+            label: "Options"
+            element:
+              .radio_buttons
+                action_id: "opts"
+                options:
+                  .option{text: "A", value: "a"}
+                initial_option:
+                  <%= if a_selected do %>
+                    .option{text: "A", value: "a"}
+                  <% end %>
+      """)
+    end
+
+    test "evaluate a template whose only dynamic part is a conditional initial_option" do
+      [input] =
+        SelectedOptionTemplates.written_conditional_initial_option(a_selected: true).blocks
+
+      assert input.element.initial_option == option("A", "a")
+
+      [input] =
+        SelectedOptionTemplates.written_conditional_initial_option(a_selected: false).blocks
+
+      refute Map.has_key?(input.element, :initial_option)
+    end
+
+    defp option(text, value), do: %{text: %{type: "plain_text", text: text}, value: value}
+
+    defp compile(source) do
+      source
+      |> Tokenizer.tokenize()
+      |> Parser.parse()
+      |> Compiler.compile()
+    end
+
+    test "start ticked on checkboxes, statically or by condition" do
+      [input] = SelectedOptionTemplates.checkboxes(b_selected: true).blocks
+      assert input.element.initial_options == [option("A", "a"), option("B", "b")]
+
+      [input] = SelectedOptionTemplates.checkboxes(b_selected: false).blocks
+      assert input.element.initial_options == [option("A", "a")]
+      refute Map.has_key?(hd(input.element.options), :selected)
+    end
+
+    test "pick the first match on radio buttons" do
+      [input] = SelectedOptionTemplates.radio_buttons(a_selected: true).blocks
+      assert input.element.initial_option == option("A", "a")
+
+      [input] = SelectedOptionTemplates.radio_buttons(a_selected: false).blocks
+      assert input.element.initial_option == option("B", "b")
+    end
+
+    test "set a select's initial option" do
+      [input] = SelectedOptionTemplates.select([]).blocks
+      assert input.element.initial_option == option("B", "b")
+    end
+
+    test "leave a multi-select's initial options out when none match" do
+      [input] = SelectedOptionTemplates.multi_select(a_selected: true).blocks
+      assert input.element.initial_options == [option("A", "a")]
+
+      [input] = SelectedOptionTemplates.multi_select(a_selected: false).blocks
+      refute Map.has_key?(input.element, :initial_options)
+    end
+
+    test "can't be mixed with initial_options" do
+      source = """
+      :slack.view
+        type: :modal
+        blocks:
+          .input
+            block_id: "opts"
+            label: "Options"
+            element:
+              .checkboxes
+                action_id: "opts"
+                options:
+                  .option{text: "A", value: "a", selected: true}
+                initial_options:
+                  .option{text: "A", value: "a"}
+      """
+
+      assert_raise ArgumentError, ~r/selected: or initial_options/, fn -> compile(source) end
+    end
+
+    test "allows only one static choice on a single-choice element" do
+      source = """
+      :slack.view
+        type: :modal
+        blocks:
+          .input
+            block_id: "opts"
+            label: "Options"
+            element:
+              .radio_buttons
+                action_id: "opts"
+                options:
+                  .option{text: "A", value: "a", selected: true}
+                  .option{text: "B", value: "b", selected: true}
+      """
+
+      assert_raise ArgumentError, ~r/only one option can be selected/, fn -> compile(source) end
+    end
+
+    test "is not supported inside a loop" do
+      source = """
+      :slack.view
+        type: :modal
+        blocks:
+          .input
+            block_id: "opts"
+            label: "Options"
+            element:
+              .checkboxes
+                action_id: "opts"
+                options:
+                  <%= for item <- items do %>
+                    .option{text: "<%= item %>", value: "<%= item %>", selected: true}
+                  <% end %>
+      """
+
+      assert_raise ArgumentError, ~r/inside a for or if block/, fn -> compile(source) end
     end
   end
 end

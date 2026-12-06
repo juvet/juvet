@@ -1468,8 +1468,9 @@ defmodule Juvet.Template do
 
   defp map_contains_for?(_), do: false
 
-  # Checks if a compiled structure contains any __if__ markers.
+  # Checks if a compiled structure contains any __if__ or __if_single__ markers.
   defp map_contains_if?(%{__if__: true}), do: true
+  defp map_contains_if?(%{__if_single__: true}), do: true
 
   defp map_contains_if?(map) when is_map(map),
     do: Enum.any?(map, fn {_k, v} -> map_contains_if?(v) end)
