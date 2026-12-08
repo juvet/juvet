@@ -479,6 +479,16 @@ defmodule Juvet.TemplateTest do
 
       partial(:literal_row, ":slack.section{text: \"<%= label %>/<%= count %>\", type: :mrkdwn}")
 
+      partial(:flagged_row, """
+      <% label = if(linked, do: "linked", else: "plain") %>
+      :slack.section{text: "<%= label %>", type: :mrkdwn}
+      """)
+
+      partial(:counted_row, """
+      <% label = "x" <> Integer.to_string(count + 1) %>
+      :slack.section{text: "<%= label %>", type: :mrkdwn}
+      """)
+
       partial(:rebinding_row, """
       <% val = String.upcase(val) %>
       :slack.section{text: "<%= val %>", type: :mrkdwn}
@@ -539,6 +549,23 @@ defmodule Juvet.TemplateTest do
         type: :modal
         blocks:
           .partial{template: :literal_row, label: "static", count: 42}
+      """)
+
+      template(:boolean_literal_case, """
+      :slack.view
+        type: :modal
+        blocks:
+          .partial{template: :flagged_row, linked: true}
+          .partial{template: :flagged_row, linked: false}
+          .partial{template: :conditional_row, flag: true}
+          .partial{template: :conditional_row, flag: false}
+      """)
+
+      template(:number_literal_case, """
+      :slack.view
+        type: :modal
+        blocks:
+          .partial{template: :counted_row, count: 41}
       """)
 
       template(:rebinding_case, """
@@ -611,6 +638,24 @@ defmodule Juvet.TemplateTest do
       result = ExpressionArgTemplates.literal_case()
 
       assert %{blocks: [%{type: "section", text: %{text: "static/42"}}]} = result
+    end
+
+    test "boolean literal args reach code blocks and if conditions in the partial body" do
+      result = ExpressionArgTemplates.boolean_literal_case()
+
+      assert %{
+               blocks: [
+                 %{type: "section", text: %{text: "linked"}},
+                 %{type: "section", text: %{text: "plain"}},
+                 %{type: "section", text: %{text: "shown"}}
+               ]
+             } = result
+    end
+
+    test "number literal args reach code blocks in the partial body" do
+      result = ExpressionArgTemplates.number_literal_case()
+
+      assert %{blocks: [%{type: "section", text: %{text: "x42"}}]} = result
     end
 
     # Rebinding an arg name inside a partial is documented as discouraged:
