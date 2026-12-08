@@ -371,7 +371,8 @@ defmodule Juvet.Template do
   # Splits partial args into literal values and dynamic expressions.
   #
   # Literal args (non-strings, plain strings, and mixed-text EEx strings) keep
-  # the legacy exact-string leaf substitution. Dynamic args — single-EEx
+  # the legacy exact-string leaf substitution. Scalar literals (booleans,
+  # numbers, atoms) also reach expression positions. Dynamic args — single-EEx
   # strings, which is what the parser emits for bare identifiers, dotted paths,
   # and explicit `<%= expr %>` values — are parsed to expression ASTs and
   # substituted like macro parameters into every expression position of the
@@ -388,7 +389,17 @@ defmodule Juvet.Template do
         {name, parse_substitution_target!(expression, template_name, location)}
       end)
 
-    %{literals: Map.new(literals), exprs: exprs, partial: template_name, location: location}
+    scalar_exprs =
+      for {name, value} <- literals, is_atom(value) or is_number(value), into: %{} do
+        {name, value}
+      end
+
+    %{
+      literals: Map.new(literals),
+      exprs: Map.merge(scalar_exprs, exprs),
+      partial: template_name,
+      location: location
+    }
   end
 
   defp store_partial(name, source, caller, opts \\ []) do
