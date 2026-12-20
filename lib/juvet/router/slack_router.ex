@@ -60,6 +60,11 @@ defmodule Juvet.Router.SlackRouter do
     if event_request?(request, event) and if_matches?(route, request), do: route
   end
 
+  defp find_slack_route(%Route{type: type, route: callback_id} = route, request, _opts)
+       when type in [:message_action, :shortcut] do
+    if shortcut_request?(request, type, callback_id) and if_matches?(route, request), do: route
+  end
+
   defp find_slack_route(%Route{type: :oauth, route: phase} = route, request, opts) do
     configuration = Keyword.get(opts, :configuration)
 
@@ -171,6 +176,14 @@ defmodule Juvet.Router.SlackRouter do
   @impl Juvet.Router
   def validate_route(
         _router,
+        %Juvet.Router.Route{type: :message_action} = route,
+        _opts
+      ),
+      do: {:ok, route}
+
+  @impl Juvet.Router
+  def validate_route(
+        _router,
         %Juvet.Router.Route{type: :oauth} = route,
         _opts
       ),
@@ -180,6 +193,14 @@ defmodule Juvet.Router.SlackRouter do
   def validate_route(
         _router,
         %Juvet.Router.Route{type: :option_load} = route,
+        _opts
+      ),
+      do: {:ok, route}
+
+  @impl Juvet.Router
+  def validate_route(
+        _router,
+        %Juvet.Router.Route{type: :shortcut} = route,
         _opts
       ),
       do: {:ok, route}
@@ -280,6 +301,17 @@ defmodule Juvet.Router.SlackRouter do
     do: {:ok, :modal}
 
   defp request_format_from_payload(_payload), do: {:ok, :none}
+
+  defp shortcut_request?(
+         %Request{raw_params: %{"payload" => %{"type" => payload_type} = payload}},
+         type,
+         callback_id
+       ) do
+    payload_type == to_string(type) and
+      normalized_value(payload["callback_id"]) == normalized_value(callback_id)
+  end
+
+  defp shortcut_request?(_request, _type, _callback_id), do: false
 
   defp url_verification_request?(%{
          raw_params: %{"challenge" => _challenge, "type" => "url_verification"}

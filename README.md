@@ -252,6 +252,23 @@ defmodule MyBot do
 end
 ```
 
+#### Handling shortcuts from Slack
+
+Route global shortcuts with `shortcut` and message shortcuts with `message_action`, using the callback ID you gave the shortcut in your Slack app:
+
+```elixir
+platform :slack do
+  shortcut("create_item", to: "my_app.items#new")
+  message_action("create_item_from_message", to: "my_app.items#new_from_message")
+end
+```
+
+Both arrive at your `actions_endpoint`, which should be the Request URL under Interactivity & Shortcuts in your Slack app. The action finds the user and team in `request.params`, and the rest of the payload, such as the `trigger_id` for opening a modal, in `request.raw_params["payload"]`.
+
+A message shortcut also has the `channel_id` in `request.params` and the `message` in the payload. Global shortcuts are not tied to a channel, so their `channel_id` is `nil`.
+
+Like other routes, they accept an `:if` option with a function that takes the request.
+
 #### Sending messages to Slack
 
 You can send messages back to Slack from your bot by overridding the `send_message/3` function on your bot. The second argument (`state`) should contain an (`id`) key which will be used to send the message to the correct team.
