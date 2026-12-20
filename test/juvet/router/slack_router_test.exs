@@ -139,6 +139,76 @@ defmodule Juvet.Router.SlackRouterTest do
     end
   end
 
+  describe "find_route/2 for shortcuts and message actions" do
+    defp callback_routed_to(routes, payload) do
+      request = Request.new(%{params: %{"payload" => payload}})
+      request = %{request | platform: :slack, verified?: true}
+
+      case SlackRouter.find_route(router_with(routes), request) do
+        {:ok, route} -> route.options[:to]
+        {:error, _} -> nil
+      end
+    end
+
+    for type <- [:shortcut, :message_action] do
+      test "matches a #{type} on its callback id" do
+        routes = [
+          Route.new(unquote(type), "other", to: "other"),
+          Route.new(unquote(type), "create", to: "create")
+        ]
+
+        payload = %{"type" => to_string(unquote(type)), "callback_id" => "create"}
+
+        assert callback_routed_to(routes, payload) == "create"
+        refute callback_routed_to(routes, %{payload | "callback_id" => "unknown"})
+      end
+
+      test "honors the :if predicate on a #{type}" do
+        routes = [
+          Route.new(unquote(type), "create",
+            if: fn %{raw_params: %{"payload" => payload}} -> payload["user"]["id"] == "U1" end,
+            to: "create"
+          )
+        ]
+
+        payload = %{
+          "type" => to_string(unquote(type)),
+          "callback_id" => "create",
+          "user" => %{"id" => "U1"}
+        }
+
+        assert callback_routed_to(routes, payload) == "create"
+        refute callback_routed_to(routes, %{payload | "user" => %{"id" => "U2"}})
+      end
+    end
+
+    test "tells a shortcut and a message action with the same callback id apart" do
+      routes = [
+        Route.new(:shortcut, "create", to: "shortcut"),
+        Route.new(:message_action, "create", to: "message_action")
+      ]
+
+      payload = %{"type" => "message_action", "callback_id" => "create"}
+
+      assert callback_routed_to(routes, payload) == "message_action"
+      assert callback_routed_to(routes, %{payload | "type" => "shortcut"}) == "shortcut"
+      refute callback_routed_to(routes, %{payload | "type" => "view_submission"})
+    end
+
+    test "does not match a request without a payload" do
+      request = Request.new(%{params: %{"command" => "/test"}})
+      request = %{request | platform: :slack, verified?: true}
+
+      router =
+        router_with([
+          Route.new(:shortcut, "create", to: "shortcut"),
+          Route.new(:message_action, "create", to: "message_action")
+        ])
+
+      assert {:error, {:unknown_route, _}} = SlackRouter.find_route(router, request)
+    end
+  end
+
   describe "find_route/2 with a :text option on a command" do
     defp command_router(routes) do
       {:ok, platform} =

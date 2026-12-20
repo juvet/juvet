@@ -77,6 +77,22 @@ defmodule Juvet.Router do
     end
   end
 
+  @doc """
+  Routes a message shortcut (a Slack `message_action` payload) on its callback
+  id. The message it was used on is in the payload, next to the `trigger_id`:
+  `request.raw_params["payload"]["message"]`.
+
+      message_action "create_item", to: "items#new"
+  """
+  defmacro message_action(callback_id, options \\ []) do
+    quote do
+      Router.State.put_route_on_top!(
+        __MODULE__,
+        Route.new(:message_action, unquote(callback_id), unquote(options))
+      )
+    end
+  end
+
   defmacro oauth(phase, options \\ []) do
     quote do
       Router.State.put_route_on_top!(
@@ -107,6 +123,22 @@ defmodule Juvet.Router do
       Router.State.put_default_routes_on_top!(__MODULE__, platform)
 
       unquote(block)
+    end
+  end
+
+  @doc """
+  Routes a global shortcut (a Slack `shortcut` payload) on its callback id.
+  Global shortcuts are not tied to a channel, so `request.params.channel_id` is
+  `nil`.
+
+      shortcut "create_item", to: "items#new"
+  """
+  defmacro shortcut(callback_id, options \\ []) do
+    quote do
+      Router.State.put_route_on_top!(
+        __MODULE__,
+        Route.new(:shortcut, unquote(callback_id), unquote(options))
+      )
     end
   end
 

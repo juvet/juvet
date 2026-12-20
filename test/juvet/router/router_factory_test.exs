@@ -106,6 +106,20 @@ defmodule Juvet.Router.RouterFactoryTest do
       assert {:ok, _route} = RouterFactory.validate_route(platform, route)
     end
 
+    test "returns an ok tuple with the route when the shortcut route is valid to add", %{
+      platform: platform
+    } do
+      route = Route.new(:shortcut, "test_callback", to: "controller#action")
+      assert {:ok, _route} = RouterFactory.validate_route(platform, route)
+    end
+
+    test "returns an ok tuple with the route when the message action route is valid to add", %{
+      platform: platform
+    } do
+      route = Route.new(:message_action, "test_callback", to: "controller#action")
+      assert {:ok, _route} = RouterFactory.validate_route(platform, route)
+    end
+
     test "returns an error tuple with the route when the route is not valid", %{
       platform: platform
     } do

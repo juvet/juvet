@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Routers can route Slack global shortcuts with `shortcut/2` and message
+  shortcuts with `message_action/2`, both matched on their callback id.
 - `parse_view_state/1` returns the selected user ids of a multi users select
   (`selected_users`) instead of the raw action map.
 
