@@ -139,6 +139,42 @@ defmodule Juvet.Router.SlackRouterTest do
     end
   end
 
+  describe "find_route/2 with a regex action id" do
+    defp action_request(action_id) do
+      payload = %{"type" => "block_actions", "actions" => [%{"action_id" => action_id}]}
+      request = Request.new(%{params: %{"payload" => payload}})
+      %{request | platform: :slack, verified?: true, raw_params: %{"payload" => payload}}
+    end
+
+    defp regex_router(route) do
+      {:ok, platform} = Platform.put_route(Platform.new(:slack), route)
+      SlackRouter.new(platform)
+    end
+
+    test "matches an action id the regex matches" do
+      router = regex_router(Route.new(:action, ~r/^eJ[\w+\/=\s]+$/, to: "legacy#act"))
+
+      assert {:ok, route} =
+               SlackRouter.find_route(router, action_request("eJyrVkrOz8lPzs9JLSpKT"))
+
+      assert route.options[:to] == "legacy#act"
+    end
+
+    test "does not match an action id the regex does not match" do
+      router = regex_router(Route.new(:action, ~r/^eJ/, to: "legacy#act"))
+
+      assert {:error, {:unknown_route, _}} =
+               SlackRouter.find_route(router, action_request("recording_action"))
+    end
+
+    test "still narrows with :if" do
+      route = Route.new(:action, ~r/^eJ/, to: "legacy#act", if: fn _request -> false end)
+
+      assert {:error, {:unknown_route, _}} =
+               SlackRouter.find_route(regex_router(route), action_request("eJyr"))
+    end
+  end
+
   describe "find_route/2 for shortcuts and message actions" do
     defp callback_routed_to(routes, payload) do
       request = Request.new(%{params: %{"payload" => payload}})
