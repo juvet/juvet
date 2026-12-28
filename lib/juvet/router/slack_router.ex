@@ -236,6 +236,10 @@ defmodule Juvet.Router.SlackRouter do
   defp action_from_payload(%{"actions" => actions}), do: List.first(actions)
   defp action_from_payload(_payload), do: %{}
 
+  defp action_payload?(%{"type" => "block_actions"} = payload, %Regex{} = pattern) do
+    Regex.match?(pattern, action_from_payload(payload)["action_id"] || "")
+  end
+
   defp action_payload?(%{"type" => "block_actions"} = payload, action_id) do
     action = payload |> action_from_payload
 

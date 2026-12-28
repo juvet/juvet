@@ -28,6 +28,13 @@ defmodule Juvet.Router do
     end
   end
 
+  @doc """
+  Routes a Slack block action on its action id. The action id may be a regex,
+  which matches any action id it matches.
+
+      action "approve", to: "requests#approve"
+      action ~r/^item_\\d+$/, to: "items#show"
+  """
   defmacro action(action, options \\ []) do
     quote do
       Router.State.put_route_on_top!(

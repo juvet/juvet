@@ -28,6 +28,14 @@ defmodule Juvet.RouterTest do
     end
   end
 
+  defmodule RegexActionRouter do
+    use Router
+
+    platform :slack do
+      action(~r/^encoded_/, to: "controller#action")
+    end
+  end
+
   describe "compile time validations" do
     test "invalid platform raises RouteError" do
       assert_raise RouteError,
@@ -135,6 +143,21 @@ defmodule Juvet.RouterTest do
       request = %{request | platform: :slack, verified?: true}
 
       assert {:error, :not_found} = Router.find_route(MyRouter, request)
+    end
+
+    test "matches an action route defined with a regex" do
+      payload = %{"type" => "block_actions", "actions" => [%{"action_id" => "encoded_abc123"}]}
+      request = Request.new(%{params: %{"payload" => payload}})
+
+      request = %{
+        request
+        | platform: :slack,
+          verified?: true,
+          raw_params: %{"payload" => payload}
+      }
+
+      assert {:ok, route} = Router.find_route(RegexActionRouter, request)
+      assert route.options == [to: "controller#action"]
     end
   end
 
